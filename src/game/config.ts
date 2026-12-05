@@ -1,14 +1,18 @@
 import Phaser from 'phaser';
-import { GameScene } from './GameScene';
+import { BoatScene } from './BoatScene';
+import { MenuScene } from './MenuScene';
+import { SettingsScene } from './SettingsScene';
 
 export function createGame(parent: string): Phaser.Game {
   const config: Phaser.Types.Core.GameConfig = {
     type: Phaser.AUTO,
     parent,
-    width: 960,
-    height: 640,
+    width: 640,
+    height: 960,
     backgroundColor: '#0f172a',
-    scene: [GameScene],
+    scene: [MenuScene, SettingsScene, BoatScene],
+
+
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
