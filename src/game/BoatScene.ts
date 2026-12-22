@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { reachGoal, trackGameStart } from '../analytics';
 import {
   Biome,
   DeathReason,
@@ -193,6 +194,13 @@ export class BoatScene extends Phaser.Scene {
 
     this.createHud();
     this.createTouchControls();
+    if (this.mode === 'level') {
+      trackGameStart('level');
+      reachGoal('level_start', { level: this.levelIndex + 1 });
+    } else {
+      trackGameStart('endless');
+      reachGoal('endless_start');
+    }
 
     const hint = this.level?.hint;
     if (this.mode === 'level' && hint && (this.levelIndex === 0 || this.settings.hints)) {
@@ -554,6 +562,18 @@ export class BoatScene extends Phaser.Scene {
     audio.setCurrent(false);
     this.held.clear();
 
+    const level = this.levelIndex + 1;
+    reachGoal('level_complete', {
+      level,
+      time_sec: Math.round(this.elapsed),
+    });
+    if (level === LEVELS.length) {
+      reachGoal('game_complete', {
+        level,
+        time_sec: Math.round(this.elapsed),
+      });
+    }
+
     const timeAchievements = this.flushPlayTime();
     const result = recordLevelFinish(loadProgress(), this.levelIndex, this.elapsed);
     const achievements = [...timeAchievements, ...result.achievements];
@@ -605,6 +625,13 @@ export class BoatScene extends Phaser.Scene {
     result: EndlessResult,
     achievements: AchievementId[],
   ): void {
+    reachGoal('endless_end', {
+      distance_m: distanceInMeters(distance),
+      time_sec: Math.round(this.elapsed),
+      reason: reason ?? 'finished',
+      new_best: result.newBest,
+    });
+
     const lines: string[] = [];
     if (reason) lines.push(GAME_CONFIG.messages[reason]);
     lines.push(`Дистанция: ${distanceInMeters(distance)} м`);
@@ -904,6 +931,14 @@ export class BoatScene extends Phaser.Scene {
       this.mode === 'level' ? this.levelIndex : null,
     );
     const achievements = [...timeAchievements, ...deathAchievements];
+    reachGoal('player_death', {
+      mode: this.mode,
+      reason,
+      time_sec: Math.round(this.elapsed),
+      ...(this.mode === 'level'
+        ? { level: this.levelIndex + 1 }
+        : { distance_m: distanceInMeters(this.currentDistance()) }),
+    });
 
     if (reason === 'gap') {
       audio.play('gap');
@@ -989,6 +1024,14 @@ export class BoatScene extends Phaser.Scene {
   }
 
   private gotoMenu(): void {
+    if (this.mode === 'endless' && !this.gameOver && !this.ending) {
+      reachGoal('endless_end', {
+        distance_m: distanceInMeters(this.currentDistance()),
+        time_sec: Math.round(this.elapsed),
+        reason: 'quit',
+        new_best: false,
+      });
+    }
     this.flushPlayTime();
     this.scene.start('MenuScene');
   }
