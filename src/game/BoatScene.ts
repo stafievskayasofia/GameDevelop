@@ -735,6 +735,10 @@ export class BoatScene extends Phaser.Scene {
   private createTouchControls(): void {
     const { width, height } = this.scale;
     const ui = GAME_CONFIG.ui;
+    const arrowButtonWidth = 104;
+    const arrowButtonHeight = 88;
+    const gasButtonWidth = 164;
+    const gasButtonHeight = 88;
     const y = height / 2 - 78;
     const controls = this.add.container(0, 0).setDepth(ui.hudDepth);
     this.touchControls = controls;
@@ -791,28 +795,28 @@ export class BoatScene extends Phaser.Scene {
     };
 
     addButton(
-      -width / 2 + 58,
+      -width / 2 + 68,
       '←',
       'left',
-      76,
-      64,
-      '36px',
+      arrowButtonWidth,
+      arrowButtonHeight,
+      '44px',
     );
     addButton(
-      -width / 2 + 145,
+      -width / 2 + 190,
       '→',
       'right',
-      76,
-      64,
-      '36px',
+      arrowButtonWidth,
+      arrowButtonHeight,
+      '44px',
     );
     addButton(
-      width / 2 - 105,
+      width / 2 - 100,
       'Газ',
       'kick',
-      132,
-      64,
-      '26px',
+      gasButtonWidth,
+      gasButtonHeight,
+      '30px',
     );
 
     this.input.on('pointerup', this.releaseTouchPointer, this);
