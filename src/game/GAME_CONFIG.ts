@@ -129,6 +129,6 @@ export const GAME_CONFIG = {
     hudGap: 12, // зазор между таймером и кнопкой паузы
     pauseLabel: '⏸',
     gameTitle: 'СПЛАВ',
-    menuSubtitle: 'Сплыви по реке от старта до финиша',
+    menuSubtitle: 'Плыви по реке от старта до финиша',
   },
 };

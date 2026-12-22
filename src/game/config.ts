@@ -10,6 +10,7 @@ export function createGame(parent: string): Phaser.Game {
     width: 640,
     height: 960,
     backgroundColor: '#0f172a',
+    input: { activePointers: 3 },
     scene: [MenuScene, SettingsScene, BoatScene],
 
 

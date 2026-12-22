@@ -12,6 +12,8 @@ interface SceneData {
   levelIndex?: number;
 }
 
+type TouchAction = 'left' | 'right' | 'kick';
+
 export class BoatScene extends Phaser.Scene {
   private levelIndex = 0;
   private level!: Level;
@@ -28,6 +30,9 @@ export class BoatScene extends Phaser.Scene {
   private musicIntensity = 0;
   private wakeParticles: Phaser.GameObjects.GameObject[] = [];
   private hintPanel: Phaser.GameObjects.Container | null = null;
+  private touchControls!: Phaser.GameObjects.Container;
+  private touchPointers = new Map<number, TouchAction>();
+  private refreshTouchButtons = new Map<TouchAction, () => void>();
   private hud!: Phaser.GameObjects.Container;
   private timeText!: Phaser.GameObjects.Text;
   private pausePanel: Phaser.GameObjects.Container | null = null;
@@ -49,6 +54,8 @@ export class BoatScene extends Phaser.Scene {
     this.lastSound = {};
     this.wakeParticles = [];
     this.hintPanel = null;
+    this.touchPointers.clear();
+    this.refreshTouchButtons.clear();
 
     this.settings = loadSettings();
   }
@@ -86,37 +93,66 @@ export class BoatScene extends Phaser.Scene {
       throw new Error('Keyboard input is unavailable.');
     }
     // Клавиши настраиваемые, поэтому держим собственный набор кодов.
-    this.input.keyboard.on('keydown', (event: KeyboardEvent) => this.held.add(event.code));
+    this.input.keyboard.on('keydown', (event: KeyboardEvent) => {
+      this.held.add(event.code);
+      if (event.code === 'Escape' && !event.repeat && !this.ending && !this.gameOver) {
+        event.preventDefault();
+        this.setPaused(!this.paused);
+      }
+    });
     this.input.keyboard.on('keyup', (event: KeyboardEvent) => this.held.delete(event.code));
 
     this.createHud();
+    this.createTouchControls();
 
     if (this.level.hint && (this.levelIndex === 0 || this.settings.hints)) {
       const ui = GAME_CONFIG.ui;
-      const hint = this.add
+      const hintTitle = this.add
         .text(
           0,
-          this.scale.height / 2 - 40,
-          `${this.level.hint}\n${controlsHint(this.settings)}`,
+          -70,
+          this.level.hint,
           {
             fontFamily: 'system-ui, sans-serif',
-            fontSize: '17px',
-            color: '#fff3d6',
-            backgroundColor: '#263d32e8',
-            padding: { x: 12, y: 8 },
+            fontSize: '48px',
+          fontStyle: 'bold',
+            color: '#8f263b',
             align: 'center',
-            wordWrap: { width: this.scale.width - 60 },
+            wordWrap: { width: this.scale.width - 48 },
           },
         )
         .setOrigin(0.5)
+        .setScale(0.55)
+        .setAlpha(0)
         .setDepth(ui.hudDepth + 1);
-      this.hintPanel = this.add.container(0, 0, [hint]).setDepth(ui.hudDepth + 1);
+      const controlHint = this.add
+        .text(0, this.scale.height / 2 - 140, controlsHint(this.settings), {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: '16px',
+          color: '#fff3d6',
+          backgroundColor: '#263d32e8',
+          padding: { x: 12, y: 8 },
+          align: 'center',
+          wordWrap: { width: this.scale.width - 60 },
+        })
+        .setOrigin(0.5)
+        .setDepth(ui.hudDepth + 1);
+      this.hintPanel = this.add
+        .container(0, 0, [hintTitle, controlHint])
+        .setDepth(ui.hudDepth + 1);
       this.pinToCamera(this.hintPanel);
       this.tweens.add({
-        targets: hint,
+        targets: hintTitle,
+        scale: 1,
+        alpha: 1,
+        duration: 550,
+        ease: 'Back.Out',
+      });
+      this.tweens.add({
+        targets: this.hintPanel,
         alpha: 0,
-        delay: 6000,
-        duration: 800,
+        delay: 3100,
+        duration: 900,
         onComplete: () => {
           this.hintPanel?.destroy();
           this.hintPanel = null;
@@ -142,6 +178,7 @@ export class BoatScene extends Phaser.Scene {
     if (this.pausePanel) this.pinToCamera(this.pausePanel);
     if (this.overPanel) this.pinToCamera(this.overPanel);
     if (this.hintPanel) this.pinToCamera(this.hintPanel);
+    if (this.touchControls) this.pinToCamera(this.touchControls);
 
     if (this.paused || this.ending || this.gameOver) return;
 
@@ -188,14 +225,14 @@ export class BoatScene extends Phaser.Scene {
 
   private handleInput(dt: number): void {
     const { held, settings } = this;
-    const left = held.has(settings.keys.left) ? 1 : 0;
-    const right = held.has(settings.keys.right) ? 1 : 0;
+    const left = held.has(settings.keys.left) || this.touchActionIsPressed('left') ? 1 : 0;
+    const right = held.has(settings.keys.right) || this.touchActionIsPressed('right') ? 1 : 0;
 
     // ← →: игрок бежит по краю плота.
     this.player.run(left - right, dt);
 
     // Space (или настроенная клавиша): игрок гребёт ногами — толчок в точке, где он держится.
-    if (held.has(settings.keys.kick)) {
+    if (held.has(settings.keys.kick) || this.touchActionIsPressed('kick')) {
       const dir = this.player.kickDirection();
       const force = GAME_CONFIG.boat.thrust * dt;
       this.boat.applyImpulse({ x: dir.x * force, y: dir.y * force }, this.player.worldPosition());
@@ -315,6 +352,8 @@ export class BoatScene extends Phaser.Scene {
   private finishLevel(nextIndex: number): void {
     if (this.ending) return;
     this.ending = true;
+    this.touchControls.setVisible(false);
+    this.clearTouchPointers();
     this.time.delayedCall(GAME_CONFIG.nextLevelDelayMs, () => {
       this.scene.restart({ levelIndex: nextIndex });
     });
@@ -372,6 +411,115 @@ export class BoatScene extends Phaser.Scene {
       .setDepth(ui.hudDepth);
   }
 
+  /** Кнопки касания для управления на телефоне и планшете. */
+  private createTouchControls(): void {
+    const { width, height } = this.scale;
+    const ui = GAME_CONFIG.ui;
+    const y = height / 2 - 78;
+    const controls = this.add.container(0, 0).setDepth(ui.hudDepth);
+    this.touchControls = controls;
+
+    const addButton = (
+      x: number,
+      label: string,
+      action: TouchAction,
+      width: number,
+      height: number,
+      fontSize: string,
+    ): void => {
+      const background = this.add.graphics();
+      const text = this.add
+        .text(x, y, label, {
+          fontFamily: 'system-ui, sans-serif',
+          fontSize,
+          fontStyle: 'bold',
+          color: '#fff3d6',
+          align: 'center',
+          lineSpacing: 3,
+          shadow: { offsetX: 0, offsetY: 2, color: '#172b22', blur: 3, fill: true },
+        })
+        .setOrigin(0.5);
+
+      const drawButton = (pressed: boolean): void => {
+        background.clear();
+        background.fillStyle(0x172b22, 0.38);
+        background.fillRoundedRect(x - width / 2, y - height / 2 + 4, width, height, 14);
+        background.fillStyle(pressed ? 0x8f263b : 0x344a39, 0.96);
+        background.fillRoundedRect(x - width / 2, y - height / 2, width, height, 14);
+        background.lineStyle(3, 0xe7ca91, 0.96);
+        background.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 14);
+      };
+
+      const zone = this.add
+        .zone(x, y, width, height)
+        .setInteractive({ useHandCursor: true });
+
+      const refresh = (): void => {
+        const pressed = this.touchActionIsPressed(action);
+        drawButton(pressed);
+        text.setAlpha(pressed ? 0.8 : 1);
+      };
+
+      zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        this.touchPointers.set(pointer.id, action);
+        refresh();
+      });
+
+      this.refreshTouchButtons.set(action, refresh);
+      drawButton(false);
+      controls.add([background, zone, text]);
+    };
+
+    addButton(
+      -width / 2 + 58,
+      '←',
+      'left',
+      76,
+      64,
+      '36px',
+    );
+    addButton(
+      -width / 2 + 145,
+      '→',
+      'right',
+      76,
+      64,
+      '36px',
+    );
+    addButton(
+      width / 2 - 105,
+      'Газ',
+      'kick',
+      132,
+      64,
+      '26px',
+    );
+
+    this.input.on('pointerup', this.releaseTouchPointer, this);
+    this.events.once('shutdown', () => {
+      this.input.off('pointerup', this.releaseTouchPointer, this);
+    });
+  }
+
+  private releaseTouchPointer(pointer: Phaser.Input.Pointer): void {
+    const action = this.touchPointers.get(pointer.id);
+    if (!action) return;
+    this.touchPointers.delete(pointer.id);
+    this.refreshTouchButtons.get(action)?.();
+  }
+
+  private touchActionIsPressed(action: TouchAction): boolean {
+    for (const pressedAction of this.touchPointers.values()) {
+      if (pressedAction === action) return true;
+    }
+    return false;
+  }
+
+  private clearTouchPointers(): void {
+    this.touchPointers.clear();
+    this.refreshTouchButtons.forEach((refresh) => refresh());
+  }
+
   /** Подпись уровня в интерфейсе: без названия, только номер. */
   private levelLabel(): string {
     return `Уровень ${this.levelIndex + 1}`;
@@ -380,6 +528,7 @@ export class BoatScene extends Phaser.Scene {
   private setPaused(value: boolean): void {
     this.paused = value;
     this.hud.setVisible(!value);
+    this.touchControls.setVisible(!value);
 
     if (!value) {
       this.pausePanel?.setVisible(false);
@@ -390,6 +539,7 @@ export class BoatScene extends Phaser.Scene {
     audio.stopMusic();
     audio.setCurrent(false);
     this.held.clear(); // иначе после паузы плот продолжит «грести»
+    this.clearTouchPointers();
 
     if (!this.pausePanel) {
       this.pausePanel = makePanel(
@@ -409,6 +559,8 @@ export class BoatScene extends Phaser.Scene {
   /** Плот погиб: сначала эффект и звук, потом окно Game Over. */
   private handleDeath(): void {
     this.gameOver = true;
+    this.touchControls.setVisible(false);
+    this.clearTouchPointers();
     const reason = this.boat.deadReason ?? 'spike';
 
     if (reason === 'spike') {

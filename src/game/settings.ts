@@ -36,7 +36,7 @@ export function formatKeyLabel(code: string): string {
 
 /** Текст подсказки управления с учётом переназначенных клавиш. */
 export function controlsHint(settings: Settings): string {
-  return `${formatKeyLabel(settings.keys.kick)} — гребок · ${formatKeyLabel(settings.keys.left)} / ${formatKeyLabel(settings.keys.right)} — бег по краю плота`;
+  return `${formatKeyLabel(settings.keys.kick)} — гребок · ${formatKeyLabel(settings.keys.left)} / ${formatKeyLabel(settings.keys.right)} — движение вокруг плота`;
 }
 
 const DEFAULTS: Settings = {
