@@ -164,7 +164,8 @@ export function makeSlider(
 
 export interface PanelButton {
   label: string;
-  onTap: () => void;
+  /** Если не задан — кнопка рисуется как некликабельная акцентная надпись. */
+  onTap?: () => void;
 }
 
 /**
@@ -178,25 +179,28 @@ export function makePanel(
   title: string,
   subtitle: string,
   buttons: PanelButton[],
+  dimAlpha = c.dimAlpha,
+  subtitleColor = c.accentColor,
+  offsetY = 0,
 ): Phaser.GameObjects.Container {
   const { width, height } = scene.scale;
 
   const panelHeight = c.panelTopGap + buttons.length * c.buttonStep + c.panelBottomGap;
 
   // Затемнение на весь экран
-  const dim = scene.add.rectangle(0, 0, width, height, c.dimColor, c.dimAlpha).setInteractive();
+  const dim = scene.add.rectangle(0, 0, width, height, c.dimColor, dimAlpha).setInteractive();
 
-  // Плашка
+  // Плашка (offsetY позволяет сдвинуть её, оставив затемнение на весь экран)
   const plate = scene.add
-    .rectangle(0, 0, c.panelWidth, panelHeight, c.panelColor, 0.95)
+    .rectangle(0, offsetY, c.panelWidth, panelHeight, c.panelColor, 0.95)
     .setStrokeStyle(2, c.panelStroke);
   const innerBorder = scene.add
-    .rectangle(0, 0, c.panelWidth - 12, panelHeight - 12, 0xffffff, 0)
+    .rectangle(0, offsetY, c.panelWidth - 12, panelHeight - 12, 0xffffff, 0)
     .setStrokeStyle(1, 0xc3a36a, 0.75);
 
   // Заголовок
   const titleText = scene.add
-    .text(0, -panelHeight / 2 + c.titleOffset, title, {
+    .text(0, -panelHeight / 2 + c.titleOffset + offsetY, title, {
       fontFamily: FONT_FAMILY,
       fontSize: `${c.titleFontSize}px`,
       color: '#354632',
@@ -204,11 +208,16 @@ export function makePanel(
     .setOrigin(0.5);
 
   // Подпись
+  // Подпись: чем больше строк, тем ниже её центр (чтобы не налезать на заголовок).
+  const subtitleLines = subtitle.split('\n').length;
+  const subtitleY =
+    -panelHeight / 2 + c.subtitleOffset + Math.max(0, subtitleLines - 2) * 11 + offsetY;
+
   const subtitleText = scene.add
-    .text(0, -panelHeight / 2 + c.subtitleOffset, subtitle, {
+    .text(0, subtitleY, subtitle, {
       fontFamily: FONT_FAMILY,
       fontSize: `${c.subtitleFontSize}px`,
-      color: c.accentColor,
+      color: subtitleColor,
       align: 'center',
       wordWrap: { width: c.panelWidth - 60 },
     })
@@ -218,9 +227,24 @@ export function makePanel(
 
   // Кнопки
   buttons.forEach((b, i) => {
-    const btn = makeButton(scene, b.label, b.onTap);
-    btn.y = -panelHeight / 2 + c.panelTopGap + c.buttonStep / 2 + i * c.buttonStep;
-    children.push(btn);
+    const y = -panelHeight / 2 + c.panelTopGap + c.buttonStep / 2 + i * c.buttonStep + offsetY;
+    if (b.onTap) {
+      const btn = makeButton(scene, b.label, b.onTap);
+      btn.y = y;
+      children.push(btn);
+      return;
+    }
+    const label = scene.add
+      .text(0, y, b.label, {
+        fontFamily: FONT_FAMILY,
+        fontSize: `${c.buttonFontSize}px`,
+        fontStyle: 'bold',
+        color: c.recordColor,
+        align: 'center',
+        wordWrap: { width: c.panelWidth - 40 },
+      })
+      .setOrigin(0.5);
+    children.push(label);
   });
 
   return scene.add.container(0, 0, children).setDepth(c.panelDepth);

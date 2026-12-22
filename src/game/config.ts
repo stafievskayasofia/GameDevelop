@@ -2,6 +2,9 @@ import Phaser from 'phaser';
 import { BoatScene } from './BoatScene';
 import { MenuScene } from './MenuScene';
 import { SettingsScene } from './SettingsScene';
+import { LevelSelectScene } from './LevelSelectScene';
+import { AchievementsScene } from './AchievementsScene';
+import { StatsScene } from './StatsScene';
 
 export function createGame(parent: string): Phaser.Game {
   const config: Phaser.Types.Core.GameConfig = {
@@ -11,7 +14,7 @@ export function createGame(parent: string): Phaser.Game {
     height: 960,
     backgroundColor: '#0f172a',
     input: { activePointers: 3 },
-    scene: [MenuScene, SettingsScene, BoatScene],
+    scene: [MenuScene, LevelSelectScene, AchievementsScene, StatsScene, SettingsScene, BoatScene],
 
 
     scale: {

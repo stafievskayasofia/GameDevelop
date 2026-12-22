@@ -8,6 +8,7 @@ export class Boat {
   angularVelocity = 0;
   dead = false;
   deadReason: DeathReason | null = null;
+  deathPosition: Vec2 | null = null;
 
   readonly mass: number;
   readonly radius: number;
@@ -26,9 +27,10 @@ export class Boat {
   }
 
   /** Устанавливает флаг смерти с указанием причины. */
-  die(reason: DeathReason): void {
+  die(reason: DeathReason, position: Vec2 = this.position): void {
     this.dead = true;
     this.deadReason = reason;
+    this.deathPosition = { x: position.x, y: position.y };
   }
 
   /** Импульс force, приложенный в мировой точке point (по умолчанию — в центр). */

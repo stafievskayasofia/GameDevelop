@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_CONFIG } from './GAME_CONFIG';
 
 function makeTexture(
   scene: Phaser.Scene,
@@ -14,28 +15,88 @@ function makeTexture(
   g.destroy();
 }
 
+function drawPlayer(g: Phaser.GameObjects.Graphics, kickFrame: number): void {
+  const leftFootY = 25 + kickFrame * 5;
+  const rightFootY = 49 - kickFrame * 5;
+  const leftFootX = 15 + Math.abs(kickFrame) * 3;
+  const rightFootX = 15 - Math.abs(kickFrame) * 3;
+
+  g.fillStyle(0x173b40, 0.28);
+  g.fillEllipse(46, 43, 82, 27);
+
+  g.lineStyle(8, 0x25394a, 1);
+  g.lineBetween(42, 34, leftFootX, leftFootY);
+  g.lineBetween(42, 40, rightFootX, rightFootY);
+  g.lineStyle(5, 0x496b7c, 1);
+  g.lineBetween(33, 31, leftFootX, leftFootY);
+  g.lineBetween(33, 43, rightFootX, rightFootY);
+  g.fillStyle(0x283b47, 1);
+  g.fillEllipse(leftFootX - 3, leftFootY - 1, 10, 7);
+  g.fillEllipse(rightFootX - 3, rightFootY + 1, 10, 7);
+  g.fillStyle(0xf1c27d, 1);
+  g.fillEllipse(leftFootX - 3, leftFootY - 2, 6, 3.5);
+  g.fillEllipse(rightFootX - 3, rightFootY, 6, 3.5);
+
+  g.fillStyle(0x9a4f2e, 1);
+  g.fillEllipse(54, 33, 34, 31);
+  g.fillStyle(0xe8753f, 1);
+  g.fillEllipse(54, 31, 31, 29);
+  g.lineStyle(2, 0x783c2b, 1);
+  g.strokeEllipse(54, 31, 31, 29);
+  g.fillStyle(0xf6bd62, 1);
+  g.fillEllipse(53, 24, 8, 5);
+  g.fillEllipse(53, 38, 8, 5);
+  g.lineStyle(2, 0xffd996, 0.95);
+  g.lineBetween(48, 20, 59, 20);
+  g.lineBetween(48, 43, 59, 43);
+  g.fillStyle(0x546a45, 1);
+  g.fillRect(51, 26, 6, 11);
+
+  g.lineStyle(6, 0xf2bd86, 1);
+  g.lineBetween(62, 25, 82, 18);
+  g.lineBetween(62, 39, 82, 46);
+  g.fillStyle(0xe8753f, 1);
+  g.fillCircle(64, 24, 4);
+  g.fillCircle(64, 40, 4);
+  g.fillStyle(0xf6d0a1, 1);
+  g.fillCircle(84, 18, 4);
+  g.fillCircle(84, 46, 4);
+
+  g.fillStyle(0x6d412e, 1);
+  g.fillCircle(71, 32, 11);
+  g.fillStyle(0xf0c49b, 1);
+  g.fillCircle(72, 34, 8);
+  g.fillStyle(0x49352c, 1);
+  g.fillEllipse(70, 27, 16, 10);
+  g.fillCircle(78, 31, 3);
+  g.fillStyle(0x263e39, 1);
+  g.fillCircle(75, 34, 1.2);
+}
+
 /** Иллюстрированные текстуры, используемые при отсутствии собственных ассетов. */
 export function createFallbackTextures(scene: Phaser.Scene): void {
-  makeTexture(scene, 'forest-ground', 128, 128, (g) => {
-    g.fillStyle(0x294634, 1);
-    g.fillRect(0, 0, 128, 128);
+  GAME_CONFIG.biomes.forEach((biome, index) => {
+    makeTexture(scene, `forest-ground-${index}`, 128, 128, (g) => {
+      g.fillStyle(biome.groundColor, 1);
+      g.fillRect(0, 0, 128, 128);
 
-    for (let y = 16; y < 128; y += 32) {
-      for (let x = 16; x < 128; x += 32) {
-        g.fillStyle(0x203a2c, 0.38);
-        g.fillCircle(x, y, 7);
-        g.fillStyle(0x536d43, 0.44);
-        g.fillCircle(x - 4, y - 3, 5);
-        g.fillCircle(x + 5, y + 3, 4);
-        g.fillStyle(0x87945a, 0.3);
-        g.fillCircle(x - 4, y - 5, 2);
+      for (let y = 16; y < 128; y += 32) {
+        for (let x = 16; x < 128; x += 32) {
+          g.fillStyle(biome.bankShadowColor, 0.42);
+          g.fillCircle(x, y, 7);
+          g.fillStyle(biome.foliageColor, 0.5);
+          g.fillCircle(x - 4, y - 3, 5);
+          g.fillCircle(x + 5, y + 3, 4);
+          g.fillStyle(biome.foliageHighlightColor, 0.34);
+          g.fillCircle(x - 4, y - 5, 2);
+        }
       }
-    }
 
-    g.fillStyle(0xc4a66f, 0.18);
-    for (const [x, y] of [[8, 8], [40, 24], [72, 8], [104, 24], [24, 56], [88, 56]]) {
-      g.fillCircle(x, y, 1.5);
-    }
+      g.fillStyle(biome.bankColor, 0.2);
+      for (const [x, y] of [[8, 8], [40, 24], [72, 8], [104, 24], [24, 56], [88, 56]]) {
+        g.fillCircle(x, y, 1.5);
+      }
+    });
   });
 
   makeTexture(scene, 'raft', 96, 96, (g) => {
@@ -95,58 +156,9 @@ export function createFallbackTextures(scene: Phaser.Scene): void {
     }
   });
 
-  makeTexture(scene, 'player', 96, 64, (g) => {
-    g.fillStyle(0x173b40, 0.28);
-    g.fillEllipse(46, 43, 82, 27);
-
-    g.lineStyle(8, 0x25394a, 1);
-    g.lineBetween(42, 34, 15, 25);
-    g.lineBetween(42, 40, 15, 49);
-    g.lineStyle(5, 0x496b7c, 1);
-    g.lineBetween(33, 31, 14, 24);
-    g.lineBetween(33, 43, 14, 50);
-    g.fillStyle(0x283b47, 1);
-    g.fillEllipse(12, 24, 10, 7);
-    g.fillEllipse(12, 50, 10, 7);
-    g.fillStyle(0xf1c27d, 1);
-    g.fillEllipse(12, 23, 6, 3.5);
-    g.fillEllipse(12, 49, 6, 3.5);
-
-    g.fillStyle(0x9a4f2e, 1);
-    g.fillEllipse(54, 33, 34, 31);
-    g.fillStyle(0xe8753f, 1);
-    g.fillEllipse(54, 31, 31, 29);
-    g.lineStyle(2, 0x783c2b, 1);
-    g.strokeEllipse(54, 31, 31, 29);
-    g.fillStyle(0xf6bd62, 1);
-    g.fillEllipse(53, 24, 8, 5);
-    g.fillEllipse(53, 38, 8, 5);
-    g.lineStyle(2, 0xffd996, 0.95);
-    g.lineBetween(48, 20, 59, 20);
-    g.lineBetween(48, 43, 59, 43);
-    g.fillStyle(0x546a45, 1);
-    g.fillRect(51, 26, 6, 11);
-
-    g.lineStyle(6, 0xf2bd86, 1);
-    g.lineBetween(62, 25, 82, 18);
-    g.lineBetween(62, 39, 82, 46);
-    g.fillStyle(0xe8753f, 1);
-    g.fillCircle(64, 24, 4);
-    g.fillCircle(64, 40, 4);
-    g.fillStyle(0xf6d0a1, 1);
-    g.fillCircle(84, 18, 4);
-    g.fillCircle(84, 46, 4);
-
-    g.fillStyle(0x6d412e, 1);
-    g.fillCircle(71, 32, 11);
-    g.fillStyle(0xf0c49b, 1);
-    g.fillCircle(72, 34, 8);
-    g.fillStyle(0x49352c, 1);
-    g.fillEllipse(70, 27, 16, 10);
-    g.fillCircle(78, 31, 3);
-    g.fillStyle(0x263e39, 1);
-    g.fillCircle(75, 34, 1.2);
-  });
+  makeTexture(scene, 'player', 96, 64, (g) => drawPlayer(g, 0));
+  makeTexture(scene, 'player-kick-1', 96, 64, (g) => drawPlayer(g, -1));
+  makeTexture(scene, 'player-kick-2', 96, 64, (g) => drawPlayer(g, 1));
 
   makeTexture(scene, 'spike', 64, 64, (g) => {
     g.fillStyle(0x173b40, 0.3);
@@ -227,9 +239,122 @@ export function createFallbackTextures(scene: Phaser.Scene): void {
     g.lineStyle(2, 0xd0c7a6, 0.8);
     g.lineBetween(24, 18, 43, 12);
     g.lineBetween(18, 34, 21, 51);
-    g.fillStyle(0x687466, 1);
     g.fillCircle(56, 42, 4);
     g.fillCircle(31, 52, 3);
   });
 
+  makeTexture(scene, 'log', 88, 44, (g) => {
+    g.fillStyle(0x173b40, 0.28);
+    g.fillEllipse(44, 36, 78, 12);
+    g.fillStyle(0x5d3a22, 1);
+    g.fillRoundedRect(4, 8, 80, 28, 13);
+    g.fillStyle(0x8b5a32, 1);
+    g.fillRoundedRect(6, 7, 76, 24, 11);
+    g.fillStyle(0xa9713f, 1);
+    g.fillRoundedRect(9, 9, 68, 7, 3);
+    g.lineStyle(2, 0x6a4226, 0.9);
+    g.lineBetween(22, 11, 24, 29);
+    g.lineBetween(42, 10, 44, 30);
+    g.lineBetween(60, 11, 62, 28);
+    g.fillStyle(0xd7b079, 1);
+    g.fillEllipse(8, 19, 10, 24);
+    g.lineStyle(2, 0x8b5a32, 1);
+    g.strokeEllipse(8, 19, 6, 16);
+    g.strokeEllipse(8, 19, 2, 8);
+    g.fillStyle(0x4d7a3a, 1);
+    g.fillEllipse(70, 12, 11, 5);
+    g.fillEllipse(76, 14, 7, 4);
+  });
+
+  makeTexture(scene, 'crocodile', 96, 48, (g) => {
+    g.fillStyle(0x173b40, 0.28);
+    g.fillEllipse(48, 39, 86, 13);
+    // Хвост
+    g.fillStyle(0x3d6b34, 1);
+    g.fillTriangle(6, 24, 30, 15, 30, 34);
+    // Тело
+    g.fillStyle(0x4f8a3f, 1);
+    g.fillEllipse(46, 24, 52, 24);
+    g.fillStyle(0x6aa84f, 1);
+    g.fillEllipse(44, 21, 42, 13);
+    // Спинные пластины
+    g.fillStyle(0x33582c, 1);
+    for (const x of [34, 44, 54, 64]) g.fillTriangle(x - 4, 13, x, 7, x + 4, 13);
+    // Голова и пасть
+    g.fillStyle(0x4f8a3f, 1);
+    g.fillRoundedRect(64, 15, 28, 15, 6);
+    g.fillStyle(0x6aa84f, 1);
+    g.fillRoundedRect(67, 17, 22, 6, 3);
+    g.lineStyle(2, 0xf6f2d8, 1);
+    for (const x of [74, 80, 86]) g.lineBetween(x, 28, x + 2, 32);
+    g.fillStyle(0xfff3c4, 1);
+    g.fillCircle(80, 17, 3.2);
+    g.fillStyle(0x1c2a18, 1);
+    g.fillCircle(80, 17, 1.5);
+    g.fillStyle(0x2f5429, 1);
+    g.fillCircle(90, 19, 1.4);
+    // Лапы
+    g.fillStyle(0x3d6b34, 1);
+    g.fillEllipse(30, 35, 12, 7);
+    g.fillEllipse(60, 35, 12, 7);
+  });
+
+  makeTexture(scene, 'fish', 88, 42, (g) => {
+    g.fillStyle(0x173b40, 0.25);
+    g.fillEllipse(46, 35, 68, 10);
+    // Хвост
+    g.fillStyle(0x2b5a63, 1);
+    g.fillTriangle(4, 21, 22, 10, 22, 32);
+    g.fillStyle(0x3e7d82, 1);
+    g.fillTriangle(6, 21, 22, 14, 22, 28);
+    // Тело
+    g.fillStyle(0x2b5a63, 1);
+    g.fillEllipse(48, 21, 58, 24);
+    g.fillStyle(0x3e8a8c, 1);
+    g.fillEllipse(46, 19, 46, 15);
+    // Спинной плавник
+    g.fillStyle(0x234c54, 1);
+    g.fillTriangle(38, 10, 52, 2, 56, 12);
+    // Брюхо
+    g.fillStyle(0xa9d6c4, 1);
+    g.fillEllipse(48, 28, 44, 8);
+    // Пасть и зубы
+    g.fillStyle(0x1d3b44, 1);
+    g.fillTriangle(62, 24, 84, 21, 62, 17);
+    g.lineStyle(1.6, 0xf8f4e3, 1);
+    for (const x of [67, 72, 77]) g.lineBetween(x, 18, x + 2, 23);
+    // Глаз
+    g.fillStyle(0xfff0b0, 1);
+    g.fillCircle(66, 15, 3.4);
+    g.fillStyle(0x16232a, 1);
+    g.fillCircle(66.5, 15, 1.7);
+    g.fillStyle(0x8fc4a0, 0.6);
+    g.fillEllipse(42, 14, 16, 3);
+  });
+
+  makeTexture(scene, 'whirlpool', 220, 220, (g) => {
+    const cx = 110;
+    const cy = 110;
+    g.fillStyle(0x0f3038, 0.28);
+    g.fillCircle(cx, cy, 104);
+    g.fillStyle(0x9fe0d6, 0.12);
+    g.fillCircle(cx, cy, 92);
+    for (let arm = 0; arm < 4; arm++) {
+      const start = (arm * Math.PI) / 2;
+      g.lineStyle(5, 0xd9f6ee, 0.62);
+      g.beginPath();
+      for (let a = 0; a <= Math.PI * 1.25; a += 0.12) {
+        const r = 12 + a * 17;
+        const x = cx + Math.cos(start + a) * r;
+        const y = cy + Math.sin(start + a) * r;
+        if (a === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.strokePath();
+    }
+    g.fillStyle(0x0f3038, 0.5);
+    g.fillCircle(cx, cy, 10);
+    g.lineStyle(3, 0xd9f6ee, 0.55);
+    g.strokeCircle(cx, cy, 103);
+  });
 }
