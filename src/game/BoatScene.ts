@@ -66,6 +66,7 @@ export class BoatScene extends Phaser.Scene {
   private lastSound: Record<string, number> = {};
   private musicIntensity = 0;
   private wakeParticles: Phaser.GameObjects.GameObject[] = [];
+  private wakeSpawnElapsed = 0;
   private hintPanel: Phaser.GameObjects.Container | null = null;
   private touchControls!: Phaser.GameObjects.Container;
   private touchPointers = new Map<number, TouchAction>();
@@ -102,6 +103,7 @@ export class BoatScene extends Phaser.Scene {
     this.held.clear();
     this.lastSound = {};
     this.wakeParticles = [];
+    this.wakeSpawnElapsed = 0;
     this.hintPanel = null;
     this.touchPointers.clear();
     this.refreshTouchButtons.clear();
@@ -368,11 +370,15 @@ export class BoatScene extends Phaser.Scene {
       // Плеск — с троттлингом (не чаще раза в 180 мс).
       this.playSound('splash', 180);
 
-      // След на воде: белые барашки за кормой.
-      this.spawnWake();
+      this.wakeSpawnElapsed += dt;
+      if (this.wakeSpawnElapsed >= 0.12) {
+        this.wakeSpawnElapsed %= 0.12;
+        this.spawnWake();
+      }
 
       this.player.updateKickAnimation(true, dt);
     } else {
+      this.wakeSpawnElapsed = 0;
       this.player.updateKickAnimation(false, dt);
     }
     this.refreshTouchButtons.get('kick')?.();
@@ -383,10 +389,10 @@ export class BoatScene extends Phaser.Scene {
     const feet = this.player.feetPosition();
     const legAngle = this.boat.angle + this.player.angleOnBoat;
     const perpAngle = legAngle + Math.PI / 2;
-    const trailOffsets = [0, 18];
+    const trailOffsets = [0];
 
     for (const distance of trailOffsets) {
-      for (const spread of [-6, 6]) {
+      for (const spread of [-8, 8]) {
         const x =
           feet.x +
           Math.cos(legAngle) * distance +
@@ -417,7 +423,7 @@ export class BoatScene extends Phaser.Scene {
     }
 
     // Поддерживаем разумное количество частиц.
-    while (this.wakeParticles.length > 60) {
+    while (this.wakeParticles.length > 32) {
       const oldest = this.wakeParticles.shift();
       oldest?.destroy();
     }

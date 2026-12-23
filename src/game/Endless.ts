@@ -30,6 +30,7 @@ export function createRng(seed: number): () => number {
 }
 
 const MAX_LATERAL = 260;
+const MAX_RETAINED_CONTROL_POINTS = 40;
 
 /** Все виды препятствий, которые случайно смешиваются в бесконечном режиме. */
 type ObstacleKind =
@@ -159,7 +160,15 @@ export class EndlessLevel {
     const cfg = GAME_CONFIG.endless;
     const oldLength = this.path.length;
     this.appendChunks(cfg.extendChunks);
-    this.path.rebuild(toVertical(this.controlAlong));
+    let startDistance = 0;
+    if (this.controlAlong.length > MAX_RETAINED_CONTROL_POINTS) {
+      const removeCount = this.controlAlong.length - MAX_RETAINED_CONTROL_POINTS;
+      const firstRetained = this.controlAlong[removeCount];
+      const start = this.path.nearest(firstRetained.y, -firstRetained.x);
+      startDistance = start.s;
+      this.controlAlong.splice(0, removeCount);
+    }
+    this.path.rebuild(toVertical(this.controlAlong), startDistance);
     this.drawChunk(oldLength - 300, this.path.length);
   }
 

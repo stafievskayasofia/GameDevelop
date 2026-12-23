@@ -30,13 +30,13 @@ export class RiverPath {
   }
 
   /** Перестраивает кривую по новому набору контрольных точек (для достраивания реки). */
-  rebuild(controlPoints: Vec2[]): void {
+  rebuild(controlPoints: Vec2[], startDistance = 0): void {
     const spline = new Phaser.Curves.Spline(
       controlPoints.map((p) => new Phaser.Math.Vector2(p.x, p.y)),
     );
     const raw = spline.getPoints(Math.max(2, controlPoints.length * POINTS_PER_CONTROL));
     this.points = raw.map((p) => ({ x: p.x, y: p.y }));
-    this.cumulative = [0];
+    this.cumulative = [startDistance];
     let total = 0;
     for (let i = 1; i < this.points.length; i++) {
       total += Phaser.Math.Distance.Between(
@@ -47,12 +47,12 @@ export class RiverPath {
       );
       this.cumulative.push(total);
     }
-    this.length = total;
+    this.length = startDistance + total;
   }
 
   /** Точка на центральной линии на расстоянии s от начала (бинарный поиск по длине). */
   pointAt(s: number): PathSample {
-    const d = Phaser.Math.Clamp(s, 0, this.length);
+    const d = Phaser.Math.Clamp(s, this.cumulative[0], this.length);
     const n = this.points.length;
     if (n < 2) return { x: 0, y: 0, angle: 0 };
 
@@ -168,7 +168,7 @@ export class RiverPath {
   ): Phaser.GameObjects.Graphics {
     const c = GAME_CONFIG.river;
     const g = scene.add.graphics().setDepth(0);
-    const start = Phaser.Math.Clamp(fromS, 0, this.length);
+    const start = Phaser.Math.Clamp(fromS, this.cumulative[0], this.length);
     const end = Phaser.Math.Clamp(toS, 0, this.length);
     if (end <= start || this.points.length < 2) return g;
 
